@@ -1,0 +1,26 @@
+--- a/agentlightning/verl/async_server.py
++++ b/agentlightning/verl/async_server.py
+@@ -29,6 +29,23 @@
+         self.config = deepcopy(self.config)
+         self.config.rollout.multi_turn.tool_config_path = "/dev/null"
+ 
++    def _create_engine_config(self, engine_args):
++        # The pinned VERL async path omits rollout.engine_kwargs.
++        # Forward the bounded explicit KV cap before constructing worker config.
++        extras = self.config.rollout.get("engine_kwargs", {}).get("vllm", {})
++        kv_bytes = extras.get("kv_cache_memory_bytes")
++        if kv_bytes is not None:
++            kv_bytes = int(kv_bytes)
++            if not 64 * 1024**2 <= kv_bytes <= 512 * 1024**2:
++                raise ValueError("Explicit SQL KV cache must be between 64 and 512 MiB")
++            engine_args.kv_cache_memory_bytes = kv_bytes
++        config = super()._create_engine_config(engine_args)
++        if kv_bytes is not None:
++            if config.cache_config.kv_cache_memory_bytes != kv_bytes:
++                raise RuntimeError("Explicit KV cache did not reach vLLM worker config")
++            print(f"SQL explicit KV cache verified: {kv_bytes} bytes per engine", flush=True)
++        return config
++
+     async def chat_completion(self, raw_request: Request):
+         """OpenAI-compatible HTTP endpoint.
+ 

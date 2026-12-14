@@ -1,0 +1,16 @@
+{
+  "torch": "2.8.0",
+  "torchvision": "0.23.0",
+  "vllm": "0.10.2",
+  "verl": "0.5.0",
+  "agentlightning": "0.2.2",
+  "transformers": "4.57.3",
+  "datasets": "3.6.0",
+  "ray": "2.59.0",
+  "tensordict": "0.8.3",
+  "litellm": "1.78.0",
+  "numpy": "1.26.4",
+  "pandas": "3.0.6",
+  "pyarrow": "25.0.1",
+  "fastapi": "0.115.14"
+}

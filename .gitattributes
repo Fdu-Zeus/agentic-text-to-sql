@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.sh text eol=lf
+# Preserve the original summary files as exported.
+results/completed/sql_r0_r1_r2_final.csv -text whitespace=cr-at-eol
+results/completed/sql_r0_r1_r2_final.json -text

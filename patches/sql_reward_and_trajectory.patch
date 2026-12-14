@@ -1,0 +1,91 @@
+diff --git a/examples/spider/sql_agent.py b/examples/spider/sql_agent.py
+index 216e708..f7991c2 100644
+--- a/examples/spider/sql_agent.py
++++ b/examples/spider/sql_agent.py
+@@ -9,6 +9,8 @@ as well as https://langchain-ai.github.io/langgraph/tutorials/sql-agent/
+ 
+ from __future__ import annotations
+ 
++import fcntl
++import json
+ import os
+ import re
+ import shutil
+@@ -28,6 +30,7 @@ from langgraph.graph.state import CompiledStateGraph
+ from spider_eval.exec_eval import eval_exec_match
+ 
+ import agentlightning as agl
++from sql_reward import compute_reward, execution_succeeded
+ 
+ agl.configure_logger()
+ 
+@@ -178,6 +181,8 @@ class State(MessagesState):
+     answer: str
+     feedback: str
+     num_turns: int
++    query_history: list[str]
++    execution_history: list[str]
+     messages: list[AnyMessage]
+ 
+ 
+@@ -285,6 +290,8 @@ class SQLAgent:
+             **state,
+             "query": query,  # type: ignore
+             "num_turns": 1,
++            "query_history": [query],
++            "execution_history": [],
+             "messages": [*prompt.messages, result],
+         }
+ 
+@@ -297,7 +304,7 @@ class SQLAgent:
+             execution_result = str(execution_result)
+         if self.debug:
+             termcolor.cprint(execution_result, "yellow")
+-        return {**state, "execution": execution_result}
++        return {**state, "execution": execution_result, "execution_history": [*state.get("execution_history", []), execution_result]}
+ 
+     def check_query(self, state: State) -> State:
+         """Check the SQL query for correctness."""
+@@ -339,6 +346,7 @@ class SQLAgent:
+             **state,
+             "query": rewritten_query or state["query"],
+             "num_turns": state.get("num_turns", 0) + 1,
++            "query_history": [*state.get("query_history", []), rewritten_query or state["query"]],
+             "messages": [*prompt.messages, result],  # clear previous prompts
+         }
+ 
+@@ -507,7 +515,33 @@ class LitSQLAgent(agl.LitAgent[Dict[str, Any]]):
+             db_path = os.path.join(temp_dir, os.path.basename(original_db_path))
+             shutil.copyfile(original_db_path, db_path)
+ 
+-            reward = evaluate_query(result["query"], ground_truth, db_path, raise_on_error=False)
++            outcome = evaluate_query(result["query"], ground_truth, db_path, raise_on_error=False)
++            history = result.get("query_history", [result["query"]])
++            executions = result.get("execution_history", [result.get("execution", "")])
++            first_correct = (
++                outcome if len(history) == 1 else
++                evaluate_query(history[0], ground_truth, db_path, raise_on_error=False)
++            )
++            turns = int(result.get("num_turns", len(history)))
++            executable = bool(executions) and execution_succeeded(executions[-1])
++            reward = compute_reward(outcome, executable, turns)
++            trajectory_file = os.getenv("SQL_TRAJECTORY_FILE")
++            if trajectory_file:
++                record = {
++                    "rollout_id": rollout_id, "mode": rollout.mode,
++                    "db_id": task["db_id"], "question": question,
++                    "first_sql": history[0], "final_sql": result["query"],
++                    "first_correct": first_correct, "final_correct": outcome,
++                    "final_executable": executable, "turns": turns,
++                    "tool_calls": len(executions),
++                    "execution_successes": [execution_succeeded(x) for x in executions],
++                    "reward": reward, "reward_variant": os.getenv("SQL_REWARD_VARIANT", "r0"),
++                }
++                os.makedirs(os.path.dirname(trajectory_file), exist_ok=True)
++                with open(trajectory_file, "a", encoding="utf-8") as out:
++                    fcntl.flock(out.fileno(), fcntl.LOCK_EX)
++                    out.write(json.dumps(record, ensure_ascii=False) + "\n")
++                    fcntl.flock(out.fileno(), fcntl.LOCK_UN)
+             logger.info("[Rollout %s] Reward: %s", rollout_id, reward)
+ 
+         end_time_eval = time.time()

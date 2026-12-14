@@ -1,0 +1,26 @@
+diff --git a/agentlightning/verl/entrypoint.py b/agentlightning/verl/entrypoint.py
+index 0a66449..ed5642d 100644
+--- a/agentlightning/verl/entrypoint.py
++++ b/agentlightning/verl/entrypoint.py
+@@ -2,6 +2,7 @@
+ 
+ # type: ignore
+ 
++import os
+ from importlib.metadata import version
+ from typing import Any
+ 
+@@ -48,10 +49,13 @@ def run_ppo(
+             # verl < 0.6.0
+             num_cpus = config.ray_init.num_cpus
+         ray.init(
++            address="local",
++            include_dashboard=False,
+             runtime_env={
+                 "env_vars": {"TOKENIZERS_PARALLELISM": "true", "NCCL_DEBUG": "WARN", "VLLM_LOGGING_LEVEL": "WARN"}
+             },
+             num_cpus=num_cpus,
++            _temp_dir=os.environ.get("RAY_SOCKET_TEMP_DIR", os.environ.get("RAY_TMPDIR")),
+         )
+ 
+     runner = TaskRunner.remote()

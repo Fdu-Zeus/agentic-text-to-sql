@@ -1,0 +1,17 @@
+metric,r0,r1,r2,count
+final_correct,0,0,0,130
+final_correct,0,0,1,14
+final_correct,0,1,0,11
+final_correct,0,1,1,28
+final_correct,1,0,0,20
+final_correct,1,0,1,14
+final_correct,1,1,0,28
+final_correct,1,1,1,255
+final_executable,0,0,0,40
+final_executable,0,0,1,10
+final_executable,0,1,0,10
+final_executable,0,1,1,29
+final_executable,1,0,0,4
+final_executable,1,0,1,8
+final_executable,1,1,0,25
+final_executable,1,1,1,374

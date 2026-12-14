@@ -1,0 +1,20 @@
+--- a/examples/spider/sql_agent.py
++++ b/examples/spider/sql_agent.py
+@@ -215,7 +215,7 @@
+                 openai_api_key=os.environ.get("OPENAI_API_KEY", "dummy"),
+                 temperature=verl_replacement["temperature"],
+                 max_retries=0,
+-                max_tokens=2048,
++                max_tokens=int(os.environ.get("SQL_MAX_GENERATION_TOKENS", "512")),
+             )
+         else:
+             self.model_name: str = os.environ.get("MODEL", "gpt-4.1-mini")
+@@ -226,7 +226,7 @@
+                 openai_api_key=os.environ["OPENAI_API_KEY"],
+                 temperature=0,
+                 max_retries=1,
+-                max_tokens=2048,
++                max_tokens=int(os.environ.get("SQL_MAX_GENERATION_TOKENS", "512")),
+             )
+ 
+     def get_table_info(self) -> str:

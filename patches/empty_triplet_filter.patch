@@ -1,0 +1,27 @@
+diff --git a/agentlightning/verl/daemon.py b/agentlightning/verl/daemon.py
+index 873e23b..d1d90f0 100644
+--- a/agentlightning/verl/daemon.py
++++ b/agentlightning/verl/daemon.py
+@@ -451,7 +451,8 @@ class AgentModeDaemon:
+         elif len(rollout.triplets) == 0:
+             print(f"Warning: Length of triplets is 0 for rollout {rollout.rollout_id}.")
+         elif any(not r.response.get("token_ids", []) for r in rollout.triplets):
+-            print(f"Warning: Rollout {rollout.rollout_id} contains empty response: {rollout.triplets}")
++            count = sum(not r.response.get("token_ids", []) for r in rollout.triplets)
++            print(f"Warning: Rollout {rollout.rollout_id} contains {count} empty responses.")
+         elif any(not r.prompt.get("token_ids", []) for r in rollout.triplets):
+             print(f"Warning: Rollout {rollout.rollout_id} contains empty prompt: {rollout.triplets}")
+ 
+@@ -659,7 +660,12 @@ class AgentModeDaemon:
+             trace_list = [
+                 {"prompt_ids": t.prompt.get("token_ids", []), "response_ids": t.response.get("token_ids", [])}
+                 for t in rollout.triplets
++                if t.prompt.get("token_ids", []) and t.response.get("token_ids", [])
+             ]
++            if not trace_list:
++                finished_id_to_final_reward[rollout_id] = final_reward
++                print(f"Warning: No nonempty LLM transitions for training rollout {rollout.rollout_id}, skipping.")
++                continue
+             info = {
+                 "reward": final_reward,
+                 "trace_list": trace_list,
